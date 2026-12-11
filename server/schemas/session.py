@@ -3,7 +3,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-
 class CreateSessionRequest(BaseModel):
     subject_id: str = Field(min_length=1, strip_whitespace=True)
 

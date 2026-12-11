@@ -8,6 +8,7 @@ from pathlib import Path
 from server.models.log import Log
 from server.models.session import Session
 from server.services.abs_database_service import DatabaseService
+from server.common.exceptions import SessionNotFound
 
 logger = logging.getLogger(__name__)
 
@@ -165,6 +166,10 @@ class SQLiteDatabase(DatabaseService):
                 self._connection.commit()
                 log.log_id = cursor.lastrowid
                 return log
+            except sqlite3.IntegrityError:
+                self._connection.rollback()
+                logger.exception("Integrity error inserting log for session %s", log.session_id)
+                raise SessionNotFound(str(log.session_id))
             except sqlite3.Error:
                 self._connection.rollback()
                 logger.exception("Failed to insert log for session %s", log.session_id)
