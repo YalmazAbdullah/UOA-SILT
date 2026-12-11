@@ -4,12 +4,14 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from server.models.enums import Source
+
 class EnterLogRequest(BaseModel):
-    target_time: datetime | None
-    client_time: datetime | None
-    source: str
-    target: str
-    event: str
+    target_time: datetime | None = None
+    client_time: datetime | None = None
+    source: Source
+    target: str | None = None
+    event: str = Field(min_length=1)
     data: dict[str, Any] = Field(default_factory=dict)
 
 class EnterLogResponse(BaseModel):

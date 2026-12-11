@@ -1,10 +1,11 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 class CreateSessionRequest(BaseModel):
-    subject_id: str = Field(min_length=1, strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True)
+    subject_id: str = Field(min_length=1)
 
 class SessionResponse(BaseModel):
     session_id: UUID

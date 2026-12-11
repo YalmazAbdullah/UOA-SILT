@@ -16,7 +16,7 @@ class SessionService:
         session = Session(
             session_id=uuid4(),
             subject_id=subject_id,
-            session_state=SessionState.STARTED,
+            session_state=SessionState.CREATED,
             created_at=datetime.now(timezone.utc),
             started_at=None,
             ended_at=None,
