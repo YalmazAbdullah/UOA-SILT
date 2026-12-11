@@ -16,3 +16,8 @@ The core of this toolkit is the server. It recives log data and writes it to a d
 
 ## Monitor
 This is a simple GUI application that allows researchers to monitor the log data live as it comes in. This is particularly useful for testing logger implementation within the target. A target is whatever application you would like to log.
+
+`uvicorn server.main:app --host 127.0.0.1 --port 8000`
+`python -m client.main_headless subject01 --mouse-interval 0.03 --min-move-pixels 5.0`
+`sqlite3 -header -csv .\data\test.db "SELECT * FROM logs;" > output.csv`
+`sqlite3 -header -csv .\data\test.db "SELECT * FROM sessions;" > output.csv`
