@@ -226,3 +226,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Ignore data
+data/database/
+data/recordings/
