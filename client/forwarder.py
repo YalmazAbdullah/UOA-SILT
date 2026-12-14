@@ -215,6 +215,21 @@ class LogForwarder:
             self._emit_log(f"[SESSION] Resumed session {session_id}")
             self._notify_state()
 
+    def log_marker(self, event_name: str, data: dict | None = None) -> None:
+        # THIS IS A TEMP SOLUTION
+        """Queue a manual client-side marker (appears in the OS stream) while recording."""
+        self._enqueue_active(
+            {
+                "target_time": None,
+                "client_time": datetime.now(timezone.utc).isoformat(),
+                "source": "client",
+                "target": "lifecycle",
+                "event": event_name,
+                "data": data or {},
+            },
+            "OS",
+        )
+
     def stop(self) -> None:
         with self._lock:
             if self._state == "IDLE" and self._session_id is None:

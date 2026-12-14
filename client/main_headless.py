@@ -67,10 +67,8 @@ def parse_args() -> argparse.Namespace:
         help="1-based monitor index to record (default: 1)")
     return parser.parse_args()
 
-def handle_log(message: str) -> None:
-        print(message, flush=True)
 
-def initialize():
+def initialize(handle_log):
     args = parse_args()
     done_event = threading.Event()
 
@@ -105,7 +103,11 @@ def initialize():
     return args, done_event, forwarder
 
 def main() -> int:
-    args, done_event, forwarder = initialize()
+
+    def handle_log(message: str) -> None:
+        print(message, flush=True)
+
+    args, done_event, forwarder = initialize(handle_log)
     print(
         f"[MAIN] Starting session for subject '{args.subject_id}'. "
         f"Press '{args.stop_key}' or Ctrl+C to stop.",
