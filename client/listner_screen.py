@@ -1,3 +1,4 @@
+import csv
 import logging
 import threading
 import time
@@ -7,6 +8,8 @@ from typing import Callable
 import cv2
 import mss
 import numpy as np
+from datetime import datetime,timezone
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -74,15 +77,22 @@ class LocalScreenRecorder:
     def _record_loop(self, output_path: Path) -> None:
         frame_interval = 1.0 / self.fps
         writer: cv2.VideoWriter | None = None
+        manifest_path = output_path.with_name(f"{output_path.stem}_frames.csv")
 
         try:
             with mss.mss() as sct:
                 monitors = sct.monitors
-                mon_idx = (
-                    self.monitor_number
-                    if 1 <= self.monitor_number < len(monitors)
-                    else 1
-                )
+                if len(monitors) <= 1:
+                    self._on_status("[VIDEO] No displays detected by mss.")
+                    return
+                if 1 <= self.monitor_number < len(monitors):
+                    mon_idx = self.monitor_number
+                else:
+                    mon_idx = 1
+                    self._on_status(
+                        f"[VIDEO] Requested monitor {self.monitor_number} unavailable "
+                        f"(found {len(monitors) - 1} display(s)); falling back to monitor {mon_idx}."
+                    )
                 monitor = monitors[mon_idx]
                 width = monitor["width"]
                 height = monitor["height"]
@@ -100,17 +110,36 @@ class LocalScreenRecorder:
                 self._on_status(
                     f"[VIDEO] Recording monitor {mon_idx} ({width}x{height} @ {self.fps} FPS) -> {output_path}"
                 )
+                
+                frame_idx = 0
+                t0_mono: float | None = None
 
-                while not self._stop_event.is_set():
-                    loop_start = time.monotonic()
-                    shot = sct.grab(monitor)
-                    frame = np.array(shot, dtype=np.uint8)[:, :, :3]  # BGRA -> BGR
-                    writer.write(frame)
+                with manifest_path.open("w", newline="", encoding="utf-8") as f_csv:
+                    writer_csv = csv.writer(f_csv)
+                    writer_csv.writerow(["frame_index", "utc_time", "mono_sec", "elapsed_sec"])
 
-                    elapsed = time.monotonic() - loop_start
-                    sleep_for = frame_interval - elapsed
-                    if sleep_for > 0:
-                        self._stop_event.wait(timeout=sleep_for)
+                    while not self._stop_event.is_set():
+                        loop_start = time.monotonic()
+                        grab_utc = datetime.now(timezone.utc).isoformat()
+                        if t0_mono is None:
+                            t0_mono = loop_start
+
+                        shot = sct.grab(monitor)
+                        frame = np.array(shot, dtype=np.uint8)[:, :, :3]
+                        writer.write(frame)
+
+                        writer_csv.writerow([
+                            frame_idx,
+                            grab_utc,
+                            f"{loop_start:.6f}",
+                            f"{loop_start - t0_mono:.6f}",
+                        ])
+                        frame_idx += 1
+
+                        elapsed = time.monotonic() - loop_start
+                        sleep_for = frame_interval - elapsed
+                        if sleep_for > 0:
+                            self._stop_event.wait(timeout=sleep_for)
         except Exception as exc:
             self._on_status(f"[VIDEO] Recording error: {exc}")
         finally:

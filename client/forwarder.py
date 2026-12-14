@@ -29,7 +29,6 @@ class ForwarderConfig:
     video_output_dir: str = "recordings"
     video_fps: int = 15
     video_monitor_number: int = 1
-    video_mouse: bool = True
 
 
 class LogForwarder:

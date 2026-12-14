@@ -33,13 +33,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--pause-key",
         default=",",
-        help="Key name that triggers session stop (default: ,)",
+        help="Key name that triggers session pause (default: ,)",
     )
     parser.add_argument(
         "--mouse-interval",
         type=float,
         default=0.05,
-        help="Minimum seconds between mouse_move events (default: 10.0)",
+        help="Minimum seconds between mouse_move events (default: 0.05)",
     )
     parser.add_argument(
         "--min-move-pixels",
@@ -47,15 +47,32 @@ def parse_args() -> argparse.Namespace:
         default=5.0,
         help="Minimum cursor distance in pixels before logging mouse_move (default: 5.0)",
     )
+    parser.add_argument(
+        "--no-video", 
+        action="store_true",
+        help="Disable local screen recording")
+    parser.add_argument(
+        "--video-dir", 
+        default="data/recordings",
+        help="Folder for screen recordings (default: recordings)")
+    parser.add_argument(
+        "--video-fps", 
+        type=int,
+        default=15,
+        help="Screen recording frame rate (default: 15)")
+    parser.add_argument(
+        "--video-monitor", 
+        type=int, 
+        default=1,
+        help="1-based monitor index to record (default: 1)")
     return parser.parse_args()
 
+def handle_log(message: str) -> None:
+        print(message, flush=True)
 
-def main() -> int:
+def initialize():
     args = parse_args()
     done_event = threading.Event()
-
-    def handle_log(message: str) -> None:
-        print(message, flush=True)
 
     def handle_state_change(state: str, session_id: UUID | None, stop_key: str) -> None:
         print(
@@ -73,6 +90,10 @@ def main() -> int:
         pause_key=args.pause_key,
         mouse_move_interval_sec=args.mouse_interval,
         min_move_pixels=args.min_move_pixels,
+        enable_screen_recording=not args.no_video,
+        video_output_dir=args.video_dir,
+        video_fps=args.video_fps,
+        video_monitor_number=args.video_monitor,
     )
 
     forwarder = LogForwarder(
@@ -81,6 +102,10 @@ def main() -> int:
         on_state_change=handle_state_change,
     )
 
+    return args, done_event, forwarder
+
+def main() -> int:
+    args, done_event, forwarder = initialize()
     print(
         f"[MAIN] Starting session for subject '{args.subject_id}'. "
         f"Press '{args.stop_key}' or Ctrl+C to stop.",
@@ -102,7 +127,6 @@ def main() -> int:
         forwarder.shutdown()
 
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
