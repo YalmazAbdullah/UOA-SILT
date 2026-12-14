@@ -24,6 +24,7 @@ class ForwarderConfig:
     min_move_pixels: float = 5.0
     stop_key: str | None = "."
     pause_key: str | None = ","
+    marker_key: str | None = "/"
     queue_maxsize: int = 10_000
     enable_screen_recording: bool = True
     video_output_dir: str = "recordings"
@@ -49,6 +50,7 @@ class LogForwarder:
         self._state = "IDLE"  # IDLE | RECORDING | PAUSED
         self._stop_key = config.stop_key
         self._pause_key = config.pause_key
+        self._marker_key = config.marker_key
 
         self._queue: queue.Queue[tuple[UUID, dict, str]] = queue.Queue(
             maxsize=config.queue_maxsize
@@ -63,8 +65,10 @@ class LogForwarder:
             on_event=lambda ev: self._enqueue_active(ev, "OS"),
             on_stop_key=self.stop,
             on_pause_key=self._toggle_pause,
+            on_marker_key=self._handle_marker_key,
             stop_key=self._stop_key,
             pause_key=self._pause_key,
+            marker_key=self._marker_key,
             mouse_move_interval_sec=config.mouse_move_interval_sec,
             min_move_pixels=config.min_move_pixels,
         )
@@ -167,6 +171,7 @@ class LogForwarder:
             self._os_listener.set_stop_key(self._stop_key)
             self._os_listener.set_pause_key(self._pause_key)
             self._os_listener.start()
+            self._os_listener.set_marker_key(self._marker_key)
             self._target_listener.start()
 
             extra = {"subject_id": cleaned}
@@ -215,7 +220,20 @@ class LogForwarder:
             self._emit_log(f"[SESSION] Resumed session {session_id}")
             self._notify_state()
 
-    def log_marker(self, event_name: str, data: dict | None = None) -> None:
+    def _handle_marker_key(self) -> None:
+        with self._lock:
+            marker_key = self._marker_key
+        self.log_marker("start_marker", {"key": marker_key})
+
+    def set_marker_key(self, key_name: str | None) -> None:
+        with self._lock:
+            self._marker_key = key_name
+            self._os_listener.set_marker_key(key_name)
+            self._notify_state()
+
+    def log_marker(
+        self, event_name: str = "manual_marker", data: dict | None = None
+    ) -> None:
         # THIS IS A TEMP SOLUTION
         """Queue a manual client-side marker (appears in the OS stream) while recording."""
         self._enqueue_active(

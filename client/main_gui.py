@@ -50,10 +50,8 @@ def handle_log(message: str) -> None:
     message = SESSION_RE.sub("", message)
     if "[TARGET]" in message:
         target_log.append(message)
-    elif "[OS]" in message:
-        os_log.append(message)
     else:
-        system_log.append(message)
+        os_log.append(message)
 
 
 def in_worker(fn, *args, on_done=None) -> None:
