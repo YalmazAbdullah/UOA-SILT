@@ -231,3 +231,4 @@ data/database/
 data/recordings/
 
 *.ini
+data/csv/

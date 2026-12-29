@@ -19,5 +19,5 @@ This is a simple GUI application that allows researchers to monitor the log data
 
 `uvicorn server.main:app --host 127.0.0.1 --port 8000`
 `python -m client.main_headless subject01 --mouse-interval 0.03 --min-move-pixels 5.0 --video-monitor 2`
-`sqlite3 -header -csv .\data\test.db "SELECT * FROM logs;" > output.csv`
+`sqlite3 -header -csv .\data\database\test.db "SELECT * FROM logs;" > .\data\csv\output.csv`
 `sqlite3 -header -csv .\data\test.db "SELECT * FROM sessions;" > output.csv`
