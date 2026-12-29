@@ -229,3 +229,5 @@ __marimo__/
 # Ignore data
 data/database/
 data/recordings/
+
+*.ini
